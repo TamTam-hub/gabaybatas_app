@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/widgets/gb_blue_header.dart';
 import '../../submit_case/presentation/submit_case_page.dart';
+import '../data/report_contacts.dart';
 
 /// Where to bring a concern, decided by a few yes/no questions.
 class _GuideOutcome {
@@ -16,6 +17,7 @@ class _GuideOutcome {
     required this.color,
     this.callEmergency = false,
     this.canSubmitCase = false,
+    this.contacts = const [],
   });
 
   final String office;
@@ -27,6 +29,9 @@ class _GuideOutcome {
   final Color color;
   final bool callEmergency;
   final bool canSubmitCase;
+
+  /// Offices to contact, shown with their address and phone number.
+  final List<OfficeContact> contacts;
 }
 
 class _GuideChoice {
@@ -68,10 +73,12 @@ const _emergency = _GuideOutcome(
     'Stay safe and keep away from the person causing harm.',
     'When it is safe, you may also inform the barangay.',
   ],
-  basis: 'Emergency response is a police matter; RA 7160, Sec. 412(b) allows urgent cases to go directly to court.',
+  basis:
+      'Emergency response is a police matter; RA 7160, Sec. 412(b) allows urgent cases to go directly to court.',
   icon: Icons.local_police_outlined,
   color: _red,
   callEmergency: true,
+  contacts: [ReportContacts.cityPolice],
 );
 
 const _vawc = _GuideOutcome(
@@ -85,10 +92,12 @@ const _vawc = _GuideOutcome(
     'For abuse of a child, you may also go to the city social welfare office.',
     'Call 911 if you are in immediate danger.',
   ],
-  basis: 'RA 9262 (Anti-VAWC Act), Secs. 14 and 33; RA 7610 (child protection); RA 7160, Sec. 408.',
+  basis:
+      'RA 9262 (Anti-VAWC Act), Secs. 14 and 33; RA 7610 (child protection); RA 7160, Sec. 408.',
   icon: Icons.shield_outlined,
   color: _purple,
   callEmergency: true,
+  contacts: [ReportContacts.vawDesk, ReportContacts.womenChildrenDesk],
 );
 
 const _agency = _GuideOutcome(
@@ -104,6 +113,7 @@ const _agency = _GuideOutcome(
   basis: 'RA 7160, Sec. 408(a) and (b); SC Administrative Circular No. 14-93.',
   icon: Icons.account_balance_outlined,
   color: _orange,
+  contacts: [ReportContacts.dti, ReportContacts.pao],
 );
 
 const _dole = _GuideOutcome(
@@ -115,9 +125,11 @@ const _dole = _GuideOutcome(
     'Go to the nearest DOLE office and request assistance (Single Entry Approach).',
     'Bring your payslips, contract, ID and any messages with your employer.',
   ],
-  basis: 'SC Administrative Circular No. 14-93; RA 10396 (Single Entry Approach).',
+  basis:
+      'SC Administrative Circular No. 14-93; RA 10396 (Single Entry Approach).',
   icon: Icons.work_outline_rounded,
   color: _orange,
+  contacts: [ReportContacts.dole],
 );
 
 const _dar = _GuideOutcome(
@@ -129,9 +141,11 @@ const _dar = _GuideOutcome(
     'Go to the Municipal or Provincial Agrarian Reform Office.',
     'Bring your land documents, certificates of land ownership award, and any agreements.',
   ],
-  basis: 'SC Administrative Circular No. 14-93 (disputes under the Comprehensive Agrarian Reform Law).',
+  basis:
+      'SC Administrative Circular No. 14-93 (disputes under the Comprehensive Agrarian Reform Law).',
   icon: Icons.agriculture_outlined,
   color: _orange,
+  contacts: [ReportContacts.dar],
 );
 
 const _cyber = _GuideOutcome(
@@ -147,6 +161,7 @@ const _cyber = _GuideOutcome(
   basis: 'RA 10175 (Cybercrime Prevention Act of 2012).',
   icon: Icons.wifi_tethering_error_rounded,
   color: _orange,
+  contacts: [ReportContacts.antiCybercrime, ReportContacts.nbi],
 );
 
 const _otherCity = _GuideOutcome(
@@ -162,6 +177,7 @@ const _otherCity = _GuideOutcome(
   basis: 'RA 7160, Sec. 408(f); SALIGAN KP Handbook (2022), p. 26.',
   icon: Icons.location_city_outlined,
   color: _orange,
+  contacts: [ReportContacts.court],
 );
 
 const _police = _GuideOutcome(
@@ -178,6 +194,7 @@ const _police = _GuideOutcome(
   icon: Icons.gavel_rounded,
   color: _red,
   callEmergency: true,
+  contacts: [ReportContacts.cityPolice],
 );
 
 const _barangay = _GuideOutcome(
@@ -195,6 +212,7 @@ const _barangay = _GuideOutcome(
   icon: Icons.handshake_outlined,
   color: _green,
   canSubmitCase: true,
+  contacts: [ReportContacts.barangayHall],
 );
 
 const _otherBarangay = _GuideOutcome(
@@ -215,7 +233,8 @@ const _otherBarangay = _GuideOutcome(
 const List<_GuideQuestion> _questions = [
   _GuideQuestion(
     question: 'Is someone in danger right now, or is a crime happening?',
-    help: 'For example: an ongoing fight, a threat with a weapon, or a break-in.',
+    help:
+        'For example: an ongoing fight, a threat with a weapon, or a break-in.',
     icon: Icons.emergency_outlined,
     choices: [
       _GuideChoice('Yes', outcome: _emergency),
@@ -224,7 +243,8 @@ const List<_GuideQuestion> _questions = [
   ),
   _GuideQuestion(
     question: 'Does it involve violence or abuse against a woman or a child?',
-    help: 'Physical, sexual, psychological or economic abuse by a partner, or abuse of a child.',
+    help:
+        'Physical, sexual, psychological or economic abuse by a partner, or abuse of a child.',
     icon: Icons.shield_outlined,
     choices: [
       _GuideChoice('Yes', outcome: _vawc),
@@ -233,7 +253,8 @@ const List<_GuideQuestion> _questions = [
   ),
   _GuideQuestion(
     question: 'Is the other party a company, store or government office?',
-    help: 'Also choose Yes if it is a public officer acting in their official job.',
+    help:
+        'Also choose Yes if it is a public officer acting in their official job.',
     icon: Icons.apartment_rounded,
     choices: [
       _GuideChoice('Yes', outcome: _agency),
@@ -270,12 +291,12 @@ const List<_GuideQuestion> _questions = [
   ),
   _GuideQuestion(
     question: 'Is it a serious crime?',
-    help: 'Serious injuries, robbery, high-value theft, illegal drugs, rape or killing.',
+    help:
+        'Serious injuries, robbery, high-value theft, illegal drugs, rape or killing.',
     icon: Icons.report_gmailerrorred_rounded,
     choices: [
       _GuideChoice('Yes', outcome: _police),
-      _GuideChoice('No, it is a dispute or minor offense'),
-      _GuideChoice('Not sure'),
+      _GuideChoice('No'),
     ],
   ),
   _GuideQuestion(
@@ -293,7 +314,10 @@ const List<_GuideQuestion> _questions = [
         'No, but it happened at a workplace or school in Barangay Muñoz',
         outcome: _barangay,
       ),
-      _GuideChoice('No, they live in another barangay', outcome: _otherBarangay),
+      _GuideChoice(
+        'No, they live in another barangay',
+        outcome: _otherBarangay,
+      ),
     ],
   ),
 ];
@@ -344,8 +368,35 @@ class _ReportGuidePageState extends State<ReportGuidePage> {
     final launched = await launchUrl(Uri(scheme: 'tel', path: '911'));
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to open the phone app. Dial 911.')),
+        const SnackBar(
+          content: Text('Unable to open the phone app. Dial 911.'),
+        ),
       );
+    }
+  }
+
+  Future<void> _callOffice(OfficeContact office) async {
+    final launched = await launchUrl(
+      Uri(scheme: 'tel', path: office.dialNumber),
+    );
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to open the phone app. Dial ${office.phone}.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openMap(OfficeContact office) async {
+    final launched = await launchUrl(
+      office.mapUri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unable to open the map.')));
     }
   }
 
@@ -373,7 +424,8 @@ class _ReportGuidePageState extends State<ReportGuidePage> {
           GbBlueHeader(
             title: 'Where should I report?',
             titleFontSize: 26,
-            description: 'Answer a few quick questions to find the right office.',
+            description:
+                'Answer a few quick questions to find the right office.',
             showBack: true,
             onBack: () => Navigator.of(context).pop(),
           ),
@@ -466,7 +518,10 @@ class _ReportGuidePageState extends State<ReportGuidePage> {
                 ),
                 const SizedBox(height: 18),
                 for (final choice in q.choices) ...[
-                  _ChoiceButton(label: choice.label, onTap: () => _choose(choice)),
+                  _ChoiceButton(
+                    label: choice.label,
+                    onTap: () => _choose(choice),
+                  ),
                   const SizedBox(height: 10),
                 ],
               ],
@@ -534,7 +589,10 @@ class _ReportGuidePageState extends State<ReportGuidePage> {
                 const SizedBox(height: 10),
                 Text(
                   o.reason,
-                  style: const TextStyle(color: Color(0xFF415A82), height: 1.45),
+                  style: const TextStyle(
+                    color: Color(0xFF415A82),
+                    height: 1.45,
+                  ),
                 ),
               ],
             ),
@@ -596,7 +654,11 @@ class _ReportGuidePageState extends State<ReportGuidePage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.menu_book_outlined, size: 16, color: _blue),
+                    const Icon(
+                      Icons.menu_book_outlined,
+                      size: 16,
+                      color: _blue,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -613,6 +675,15 @@ class _ReportGuidePageState extends State<ReportGuidePage> {
               ],
             ),
           ),
+          if (o.contacts.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _ContactsCard(
+              contacts: o.contacts,
+              color: o.color,
+              onCall: _callOffice,
+              onMap: _openMap,
+            ),
+          ],
           const SizedBox(height: 16),
           if (o.callEmergency)
             Padding(
@@ -702,6 +773,142 @@ class _ChoiceButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The offices for a guide result: name, address and phone, with buttons to
+/// call the office or open it in Google Maps.
+class _ContactsCard extends StatelessWidget {
+  const _ContactsCard({
+    required this.contacts,
+    required this.color,
+    required this.onCall,
+    required this.onMap,
+  });
+
+  final List<OfficeContact> contacts;
+  final Color color;
+  final void Function(OfficeContact office) onCall;
+  final void Function(OfficeContact office) onMap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Address and Contact',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          ),
+          for (var i = 0; i < contacts.length; i++) ...[
+            if (i > 0) const Divider(height: 26),
+            const SizedBox(height: 10),
+            _ContactEntry(
+              office: contacts[i],
+              color: color,
+              onCall: () => onCall(contacts[i]),
+              onMap: () => onMap(contacts[i]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ContactEntry extends StatelessWidget {
+  const _ContactEntry({
+    required this.office,
+    required this.color,
+    required this.onCall,
+    required this.onMap,
+  });
+
+  final OfficeContact office;
+  final Color color;
+  final VoidCallback onCall;
+  final VoidCallback onMap;
+
+  @override
+  Widget build(BuildContext context) {
+    const detail = TextStyle(color: Color(0xFF415A82), height: 1.4);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          office.name,
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1F2C45),
+            height: 1.3,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.location_on_outlined, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(child: Text(office.address, style: detail)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Icon(Icons.call_outlined, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                office.phone,
+                style: detail.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: onCall,
+                icon: const Icon(Icons.call_rounded, size: 18),
+                label: const Text('Call'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: color,
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onMap,
+                icon: const Icon(Icons.map_outlined, size: 18),
+                label: const Text('Map'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: color,
+                  side: BorderSide(color: color.withValues(alpha: 0.5)),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

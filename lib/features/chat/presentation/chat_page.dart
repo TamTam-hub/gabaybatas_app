@@ -18,7 +18,8 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  static final TextEditingController _messageController = TextEditingController();
+  static final TextEditingController _messageController =
+      TextEditingController();
   static final ScrollController _scrollController = ScrollController();
   final ChatService _chatService = ChatService();
   final GeminiService _geminiService = GeminiService();
@@ -121,6 +122,11 @@ class _ChatPageState extends State<ChatPage> {
               _recentConversations.removeWhere(
                 (item) => item.id == conversation.id,
               );
+              // Deleting the chat that is open starts a new one.
+              if (_conversationId == conversation.id) {
+                _conversationId = null;
+                _messages.clear();
+              }
             });
           }
         },
@@ -166,7 +172,9 @@ class _ChatPageState extends State<ChatPage> {
     // most recent ones so long chats stay fast.
     final earlier = _messages.where((item) => item.content.trim().isNotEmpty);
     final history = earlier
-        .skip(earlier.length > _historyLimit ? earlier.length - _historyLimit : 0)
+        .skip(
+          earlier.length > _historyLimit ? earlier.length - _historyLimit : 0,
+        )
         .map(
           (item) =>
               GeminiChatMessage(fromUser: item.fromUser, content: item.content),
@@ -541,7 +549,7 @@ class _ChatActionButton extends StatelessWidget {
   }
 }
 
-class _RecentsSheet extends StatelessWidget {
+class _RecentsSheet extends StatefulWidget {
   const _RecentsSheet({
     required this.conversations,
     required this.onDelete,
@@ -554,7 +562,18 @@ class _RecentsSheet extends StatelessWidget {
   onRename;
 
   @override
+  State<_RecentsSheet> createState() => _RecentsSheetState();
+}
+
+/// Keeps its own copy of the list so a deleted or renamed chat changes on
+/// screen right away, without closing and reopening the sheet.
+class _RecentsSheetState extends State<_RecentsSheet> {
+  late final List<AiConversation> _items = List.of(widget.conversations);
+  String? _error;
+
+  @override
   Widget build(BuildContext context) {
+    final conversations = _items;
     return SafeArea(
       child: Container(
         constraints: const BoxConstraints(maxHeight: 560),
@@ -616,6 +635,16 @@ class _RecentsSheet extends StatelessWidget {
                   ),
                 ],
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: Color(0xFFB3261E),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Expanded(
                 child: conversations.isEmpty
@@ -719,8 +748,28 @@ class _RecentsSheet extends StatelessWidget {
       builder: (context) =>
           _RenameConversationDialog(initialTitle: conversation.title),
     );
-    if (title != null && title.trim().isNotEmpty) {
-      await onRename(conversation, title.trim());
+    if (title == null || title.trim().isEmpty || !mounted) return;
+    final newTitle = title.trim();
+    try {
+      await widget.onRename(conversation, newTitle);
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        final index = _items.indexWhere((item) => item.id == conversation.id);
+        if (index >= 0) {
+          _items[index] = AiConversation(
+            id: conversation.id,
+            title: newTitle,
+            updatedAt: conversation.updatedAt,
+          );
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'The chat could not be renamed. Please try again.',
+        );
+      }
     }
   }
 
@@ -746,8 +795,24 @@ class _RecentsSheet extends StatelessWidget {
         ],
       ),
     );
-    if (shouldDelete == true) {
-      await onDelete(conversation);
+    if (shouldDelete != true || !mounted) return;
+    // Remove it from the list at once; put it back if the server refuses.
+    final index = _items.indexWhere((item) => item.id == conversation.id);
+    setState(() {
+      _error = null;
+      _items.removeWhere((item) => item.id == conversation.id);
+    });
+    try {
+      await widget.onDelete(conversation);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _items.insert(
+          index < 0 ? 0 : index.clamp(0, _items.length),
+          conversation,
+        );
+        _error = 'The chat could not be deleted. Please try again.';
+      });
     }
   }
 }
