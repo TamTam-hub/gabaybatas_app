@@ -20,7 +20,7 @@ Future<void> _answerUpToVenue(WidgetTester tester) async {
   await _tap(tester, 'No, it is something else');
   await _tap(tester, 'No'); // online
   await _tap(tester, 'Yes'); // Catbalogan City
-  await _tap(tester, 'No, it is a dispute or minor offense');
+  await _tap(tester, 'No'); // serious crime
   expect(find.text('Does the other person live in Barangay Muñoz?'), findsOneWidget);
 }
 

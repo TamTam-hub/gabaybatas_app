@@ -922,8 +922,12 @@ class _SectionCard extends StatelessWidget {
 
   final LegalSection section;
 
+  /// "Contact details" sections list offices as "Office: address. Contact: number".
+  bool get _isContacts => section.title.toLowerCase().startsWith('contact details');
+
   IconData get _icon {
     final t = section.title.toLowerCase();
+    if (_isContacts) return Icons.contact_phone_outlined;
     if (t.contains('what it is')) return Icons.info_outline_rounded;
     if (t.contains('example')) return Icons.lightbulb_outline_rounded;
     if (t.contains('bring')) return Icons.folder_open_outlined;
@@ -989,10 +993,116 @@ class _SectionCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          for (final line in section.lines) _ContentLine(line: line, accent: accent),
+          for (final line in section.lines)
+            _isContacts && line.kind == 'bullet'
+                ? _ContactLine(line: line, accent: accent)
+                : _ContentLine(line: line, accent: accent),
         ],
       ),
     );
+  }
+}
+
+/// One office in a "Contact details" section: the office name in bold, then its
+/// address and its number (tap to call). Lines in another form are shown as usual.
+class _ContactLine extends StatelessWidget {
+  const _ContactLine({required this.line, required this.accent});
+
+  final LegalContentLine line;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = line.text;
+    final nameEnd = text.indexOf(': ');
+    if (nameEnd <= 0) return _ContentLine(line: line, accent: accent);
+    final name = text.substring(0, nameEnd).trim();
+    var details = text.substring(nameEnd + 2).trim();
+    var phone = '';
+    final contactAt = details.lastIndexOf('Contact:');
+    if (contactAt >= 0) {
+      phone = details.substring(contactAt + 'Contact:'.length).trim();
+      details = details.substring(0, contactAt).trim();
+      if (details.endsWith('.')) details = details.substring(0, details.length - 1);
+    }
+    const detailStyle = TextStyle(color: _body, height: 1.4);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1F2C45),
+              height: 1.3,
+            ),
+          ),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(
+                    phone.isEmpty ? Icons.info_outline_rounded : Icons.location_on_outlined,
+                    size: 17,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: Text(details, style: detailStyle)),
+              ],
+            ),
+          ],
+          if (phone.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => _call(context, phone),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Icon(Icons.call_outlined, size: 17, color: accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      phone,
+                      style: TextStyle(
+                        color: accent,
+                        fontWeight: FontWeight.w700,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _call(BuildContext context, String phone) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final number = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final launched = await launchUrl(Uri(scheme: 'tel', path: number));
+    if (!launched) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Unable to open the phone app. Dial $phone.')),
+      );
+    }
   }
 }
 
